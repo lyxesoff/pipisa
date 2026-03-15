@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>G-PRO MULTIVERSE | ULTIMATE ENGINE v11.0</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;900&family=Montserrat:wght@300;400;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* ========================================
+           CSS ПЕРЕМЕННЫЕ И ТЕМЫ
+           ======================================== */
+        :root {
+            --bg-body: #05050a;
+            --bg-card: #11111a;
+            --bg-sidebar: #0a0a0f;
+            --accent: #00f2ff;
+            --primary: #7000ff;
+            --secondary: #222233;
+            --success: #00ff88;
+            --danger: #ff3366;
+            --text-main: #ffffff;
+            --text-dim: #888899;
+            --border: rgba(255, 255, 255, 0.08);
+            --shadow: 0 10px 40px rgba(0,0,0,0.6);
+            --grad-accent: linear-gradient(135deg, #7000ff 0%, #00f2ff 100%);
+        }
+
+        .light-theme {
+            --bg-body: #f4f7f6;
+            --bg-card: #ffffff;
+            --bg-sidebar: #e9ecef;
+            --accent: #0055ff;
+            --primary: #6200ee;
+            --secondary: #dee2e6;
+            --text-main: #1a1a2e;
+            --text-dim: #6c757d;
+            --border: rgba(0, 0, 0, 0.1);
+            --shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        * { box-sizing: border-box; outline: none; transition: background 0.3s, color 0.3s, transform 0.2s; }
+        body, html {
+            margin: 0; padding: 0; font-family: 'Montserrat', sans-serif;
+            background: var(--bg-body); color: var(--text-main);
+            height: 100vh; overflow: hidden;
+        }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--primary); border-radius: 10px; }
+
+        /* Уведомления */
+        #notif-center {
+            position: fixed; top: 20px; right: 20px; z-index: 100000;
+            display: flex; flex-direction: column; gap: 10px; pointer-events: none;
+        }
+        .notif {
+            padding: 15px 25px; background: var(--bg-card); border-left: 4px solid var(--accent);
+            border-radius: 8px; box-shadow: var(--shadow); color: var(--text-main);
+            font-weight: 700; pointer-events: auto; animation: slideIn 0.4s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
+        }
+        @keyframes slideIn { from { transform: translateX(120%); } to { transform: translateX(0); } }
+
+        /* Экраны */
+        .layer { position: fixed; inset: 0; background: var(--bg-body); z-index: 9999; display: flex; justify-content: center; align-items: center; }
+        .hidden { display: none !important; }
+
+        /* Авторизация */
+        .auth-container {
+            background: var(--bg-card); padding: 40px; border-radius: 30px;
+            width: 450px; border: 1px solid var(--border); text-align: center;
+            box-shadow: 0 0 80px rgba(112, 0, 255, 0.15);
+        }
+        .auth-tabs { display: flex; gap: 10px; margin-bottom: 30px; background: rgba(0,0,0,0.2); padding: 5px; border-radius: 15px; }
+        .auth-tab { flex: 1; padding: 12px; border-radius: 10px; cursor: pointer; font-weight: 800; color: var(--text-dim); }
+        .auth-tab.active { background: var(--primary); color: #fff; }
+
+        input, select {
+            width: 100%; padding: 16px; margin: 10px 0; border-radius: 14px;
+            background: rgba(0,0,0,0.1); border: 1px solid var(--border); color: var(--text-main);
+            font-size: 14px; font-family: inherit;
+        }
+        input:focus { border-color: var(--accent); }
+
+        /* Структура приложения */
+        .app-wrapper { display: flex; height: 100vh; width: 100%; }
+        .sidebar {
+            width: 280px; background: var(--bg-sidebar); border-right: 1px solid var(--border);
+            display: flex; flex-direction: column; padding: 30px 15px;
+        }
+        .side-title { font-family: 'Orbitron'; font-size: 24px; color: var(--accent); margin-bottom: 40px; text-align: center; }
+
+        .nav-item {
+            padding: 14px 18px; border-radius: 12px; cursor: pointer; margin-bottom: 6px;
+            display: flex; align-items: center; gap: 12px; font-weight: 700; color: var(--text-dim);
+        }
+        .nav-item:hover { background: rgba(255,255,255,0.03); color: var(--text-main); }
+        .nav-item.active { background: var(--grad-accent); color: #fff; }
+
+        .main-pane { flex: 1; overflow-y: auto; padding: 40px; position: relative; }
+        .view-section { display: none; animation: viewFade 0.4s ease; }
+        .view-section.active { display: block; }
+        @keyframes viewFade { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Профиль */
+        .profile-card {
+            background: var(--bg-card); border-radius: 25px; padding: 30px;
+            display: flex; gap: 30px; align-items: center; border: 1px solid var(--border);
+            margin-bottom: 30px;
+        }
+        .p-avatar-box {
+            width: 140px; height: 140px; border-radius: 30px; overflow: hidden;
+            border: 4px solid var(--primary); position: relative; background: #000;
+        }
+        .p-avatar-box img { width: 100%; height: 100%; object-fit: cover; }
+        .file-input-label {
+            position: absolute; bottom: 0; width: 100%; background: rgba(0,0,0,0.7);
+            color: #fff; font-size: 10px; text-align: center; padding: 5px 0; cursor: pointer;
+            opacity: 0; transition: 0.3s;
+        }
+        .p-avatar-box:hover .file-input-label { opacity: 1; }
+
+        /* Кнопки */
+        .btn {
+            padding: 14px 24px; border-radius: 12px; border: none; cursor: pointer;
+            font-weight: 800; font-family: inherit; text-transform: uppercase;
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .btn-accent { background: var(--accent); color: #000; }
+        .btn-ghost { background: var(--secondary); color: #fff; }
+        .btn-danger { background: var(--danger); color: #fff; }
+
+        /* Чат */
+        .chat-frame {
+            height: 500px; background: var(--bg-card); border-radius: 20px;
+            display: flex; flex-direction: column; border: 1px solid var(--border); overflow: hidden;
+        }
+        .chat-header { padding: 15px 25px; background: rgba(0,0,0,0.2); font-size: 12px; border-bottom: 1px solid var(--border); }
+        #chat-flow { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+        .msg-bubble { 
+            max-width: 80%; padding: 12px 16px; border-radius: 15px; background: var(--secondary); align-self: flex-start;
+        }
+        .msg-bubble.is-me { align-self: flex-end; background: var(--primary); }
+
+        .data-row {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 15px 20px; background: var(--bg-card); border-radius: 14px;
+            margin-bottom: 8px; border: 1px solid var(--border);
+        }
+        .stat-item { background: rgba(255,255,255,0.03); padding: 12px; border-radius: 12px; flex: 1; }
+        .stat-item div { font-size: 20px; font-weight: 800; color: var(--accent); }
+    </style>
+</head>
+<body>
+
+    <div id="notif-center"></div>
+
+    <div id="auth-layer" class="layer">
+        <div class="auth-container">
+            <h1 style="font-family: 'Orbitron'; color: var(--accent); margin: 0;">G-PRO</h1>
+            <p style="color: var(--text-dim); margin-bottom: 25px;">MULTIVERSE ACCESS</p>
+            
+            <div class="auth-tabs">
+                <div id="tab-login" class="auth-tab active" onclick="Engine.setAuthMode('login')">ВХОД</div>
+                <div id="tab-reg" class="auth-tab" onclick="Engine.setAuthMode('reg')">РЕГИСТРАЦИЯ</div>
+            </div>
+
+            <div id="auth-form">
+                <input type="text" id="ai-nick" placeholder="Никнейм">
+                <input type="password" id="ai-pass" placeholder="Пароль">
+                <div id="reg-only" class="hidden">
+                    <input type="text" id="ai-promo" placeholder="Секретный промокод">
+                </div>
+                <button class="btn btn-accent" style="width: 100%; margin-top: 15px;" onclick="Engine.handleAuth()">ПОДТВЕРДИТЬ</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="app-root" class="app-wrapper hidden">
+        <aside class="sidebar">
+            <div class="side-title">G-PRO</div>
+            <nav style="flex: 1">
+                <div class="nav-item active" onclick="UI.changeTab('account', this)">👤 Аккаунт</div>
+                <div class="nav-item" onclick="UI.changeTab('citizens', this)">👥 Жители</div>
+                <div class="nav-item" onclick="UI.changeTab('chat', this)">💬 Чат</div>
+                <div class="nav-item" onclick="UI.changeTab('forbes', this)">💎 Forbes</div>
+                <div class="nav-item" onclick="UI.changeTab('settings', this)">⚙️ Настройки</div>
+                <div id="admin-nav" class="nav-item hidden" style="color: var(--danger);" onclick="UI.changeTab('admin', this)">💀 Админка</div>
+            </nav>
+            <div class="nav-item" style="color: var(--danger);" onclick="location.reload()">🚪 Выход</div>
+        </aside>
+
+        <main class="main-pane">
+            <section id="v-account" class="view-section active">
+                <div class="profile-card">
+                    <div class="p-avatar-box">
+                        <img id="p-img" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=">
+                        <label class="file-input-label">ИЗМЕНИТЬ <input type="file" hidden id="p-upload" accept="image/*" onchange="Engine.processImage(event)"></label>
+                    </div>
+                    <div style="flex: 1">
+                        <h1 id="p-nick" style="margin: 0; font-family: 'Orbitron';">USER</h1>
+                        <span id="p-role" style="background: var(--primary); padding: 4px 8px; border-radius: 6px; font-size: 10px;">ГРАЖДАНКИН</span>
+                        <div style="display: flex; gap: 15px; margin-top: 15px;">
+                            <div class="stat-item"><small>Наличные</small><div id="p-money">0$</div></div>
+                            <div class="stat-item"><small>Крипто</small><div id="p-crypto">0 T</div></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="auth-container" style="width: 100%; text-align: left;">
+                    <h3>Настройки профиля</h3>
+                    <input type="text" id="edit-nick-input" placeholder="Новый ник">
+                    <button class="btn btn-accent" onclick="Engine.updateNick()">Обновить ник</button>
+                    <div style="margin-top: 20px;">
+                        <input type="checkbox" id="priv-mode" style="width: auto;" onchange="Engine.updatePrivacy()"> Скрывать баланс в Forbes
+                    </div>
+                </div>
+            </section>
+
+            <section id="v-chat" class="view-section">
+                <h1 style="font-family: 'Orbitron';">ГЛОБАЛЬНЫЙ ЧАТ</h1>
+                <div class="chat-frame">
+                    <div class="chat-header">🟢 ОНЛАЙН: <span id="chat-online-count">1</span></div>
+                    <div id="chat-flow"></div>
+                    <div style="padding: 15px; display: flex; gap: 10px;">
+                        <input type="text" id="chat-input" placeholder="Сообщение..." style="margin: 0;">
+                        <button class="btn btn-accent" onclick="Engine.sendMessage()">SEND</button>
+                    </div>
+                </div>
+            </section>
+
+            <section id="v-citizens" class="view-section">
+                <h1>ЖИТЕЛИ</h1>
+                <input type="text" id="user-filter" placeholder="Поиск..." oninput="UI.renderCitizens()">
+                <div id="citizens-list"></div>
+            </section>
+
+            <section id="v-forbes" class="view-section">
+                <h1 style="text-align: center; color: var(--accent);">FORBES LIST</h1>
+                <div id="forbes-list" style="max-width: 700px; margin: 0 auto;"></div>
+            </section>
+
+            <section id="v-settings" class="view-section">
+                <h1>НАСТРОЙКИ</h1>
+                <select id="ui-theme-select" onchange="UI.applyTheme()">
+                    <option value="dark">Тёмная тема</option>
+                    <option value="light">Светлая тема</option>
+                </select>
+                <button class="btn btn-accent" style="margin-top: 20px;" onclick="Engine.notify('Сохранено!')">Сохранить</button>
+            </section>
+
+            <section id="v-admin" class="view-section">
+                <h1 style="color: var(--danger);">SYSTEM OVERSEER</h1>
+                <div style="margin-bottom: 20px; display: flex; gap: 10px;">
+                    <button class="btn btn-ghost" onclick="Engine.admUpdateMoney(1000000)">+1M Cash</button>
+                    <button class="btn btn-danger" onclick="Engine.admClearChat()">Очистить чат</button>
+                </div>
+                <div id="adm-user-control"></div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        const Engine = {
+            db: null,
+            user: null,
+            authMode: 'login',
+
+            init() {
+                const raw = localStorage.getItem('GPRO_DB_V11');
+                this.db = raw ? JSON.parse(raw) : { users: [], chat: [] };
+                setInterval(() => this.syncChat(), 1000);
+            },
+
+            save() { localStorage.setItem('GPRO_DB_V11', JSON.stringify(this.db)); },
+
+            notify(text) {
+                const el = document.createElement('div');
+                el.className = 'notif';
+                el.innerText = text;
+                document.getElementById('notif-center').appendChild(el);
+                setTimeout(() => el.remove(), 3000);
+            },
+
+            setAuthMode(mode) {
+                this.authMode = mode;
+                document.getElementById('tab-login').classList.toggle('active', mode === 'login');
+                document.getElementById('tab-reg').classList.toggle('active', mode === 'reg');
+                document.getElementById('reg-only').classList.toggle('hidden', mode === 'login');
+            },
+
+            handleAuth() {
+                const nick = document.getElementById('ai-nick').value.trim();
+                const pass = document.getElementById('ai-pass').value;
+                const promo = document.getElementById('ai-promo').value.trim();
+
+                if (nick.length < 3 || pass.length < 4) return this.notify("Данные слишком короткие!");
+
+                const found = this.db.users.find(u => u.nick.toLowerCase() === nick.toLowerCase());
+
+                if (this.authMode === 'login') {
+                    if (!found || found.pass !== pass) return this.notify("Ошибка входа!");
+                    if (found.isBanned) return this.notify("ВЫ ЗАБАНЕНЫ!");
+                    this.user = found;
+                } else {
+                    if (found) return this.notify("Ник занят!");
+                    this.user = {
+                        id: 'u_' + Date.now(),
+                        nick: nick,
+                        pass: pass,
+                        money: 5000,
+                        crypto: 10,
+                        role: (promo === "Promokode2013T1mAsFillCodeAdmins") ? "Администратор" : "Гражданин",
+                        avatar: '',
+                        isBanned: false,
+                        privacy: false,
+                        regDate: new Date().toLocaleDateString()
+                    };
+                    this.db.users.push(this.user);
+                }
+                this.save();
+                this.bootApp();
+            },
+
+            bootApp() {
+                document.getElementById('auth-layer').classList.add('hidden');
+                document.getElementById('app-root').classList.remove('hidden');
+                if (this.user.role === "Администратор") document.getElementById('admin-nav').classList.remove('hidden');
+                UI.updateAccountView();
+                this.notify("Система активна, " + this.user.nick);
+            },
+
+            processImage(e) {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    this.user.avatar = ev.target.result;
+                    document.getElementById('p-img').src = ev.target.result;
+                    this.save();
+                };
+                reader.readAsDataURL(e.target.files[0]);
+            },
+
+            updateNick() {
+                const val = document.getElementById('edit-nick-input').value.trim();
+                if (val.length < 3 || this.db.users.some(u => u.nick === val)) return this.notify("Ошибка!");
+                this.user.nick = val;
+                this.save();
+                UI.updateAccountView();
+            },
+
+            updatePrivacy() {
+                this.user.privacy = document.getElementById('priv-mode').checked;
+                this.save();
+            },
+
+            sendMessage() {
+                const inp = document.getElementById('chat-input');
+                if (!inp.value.trim()) return;
+                this.db.chat.push({
+                    sender: this.user.nick,
+                    text: inp.value,
+                    time: new Date().toLocaleTimeString().slice(0, 5),
+                    admin: this.user.role === "Администратор"
+                });
+                if (this.db.chat.length > 50) this.db.chat.shift();
+                inp.value = "";
+                this.save();
+            },
+
+            syncChat() {
+                const flow = document.getElementById('chat-flow');
+                if (!flow) return;
+                flow.innerHTML = this.db.chat.map(m => `
+                    <div class="msg-bubble ${m.sender === this.user.nick ? 'is-me' : ''}">
+                        <b style="color:${m.admin ? 'var(--danger)' : 'var(--accent)'}">${m.sender}</b>
+                        <div>${m.text}</div>
+                    </div>
+                `).join('');
+            },
+
+            admUpdateMoney(v) { this.user.money += v; this.save(); UI.updateAccountView(); },
+            admClearChat() { this.db.chat = []; this.save(); },
+            
+            admAction(uid, action) {
+                const t = this.db.users.find(u => u.id === uid);
+                if (!t) return;
+                if (action === 'ban') t.isBanned = !t.isBanned;
+                if (action === 'money') t.money += 100000;
+                this.save();
+                UI.renderAdminControl();
+            }
+        };
+
+        const UI = {
+            changeTab(id, el) {
+                document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
+                document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+                document.getElementById('v-' + id).classList.add('active');
+                el.classList.add('active');
+                if (id === 'citizens') this.renderCitizens();
+                if (id === 'forbes') this.renderForbes();
+                if (id === 'admin') this.renderAdminControl();
+            },
+
+            updateAccountView() {
+                document.getElementById('p-nick').innerText = Engine.user.nick;
+                document.getElementById('p-role').innerText = Engine.user.role;
+                document.getElementById('p-money').innerText = Engine.user.money.toLocaleString() + "$";
+                document.getElementById('p-crypto').innerText = Engine.user.crypto + " T";
+                if (Engine.user.avatar) document.getElementById('p-img').src = Engine.user.avatar;
+            },
+
+            renderCitizens() {
+                const f = document.getElementById('user-filter').value.toLowerCase();
+                document.getElementById('citizens-list').innerHTML = Engine.db.users
+                    .filter(u => u.nick.toLowerCase().includes(f))
+                    .map(u => `<div class="data-row"><span>${u.nick}</span><small>${u.role}</small></div>`).join('');
+            },
+
+            renderForbes() {
+                const sorted = [...Engine.db.users].sort((a,b) => b.money - a.money);
+                document.getElementById('forbes-list').innerHTML = sorted.map((u, i) => `
+                    <div class="data-row">
+                        <span>#${i+1} ${u.nick}</span>
+                        <b style="color:var(--success)">${(u.privacy && u.id !== Engine.user.id) ? 'HIDDEN' : u.money.toLocaleString() + '$'}</b>
+                    </div>
+                `).join('');
+            },
+
+            renderAdminControl() {
+                document.getElementById('adm-user-control').innerHTML = Engine.db.users.map(u => `
+                    <div class="data-row">
+                        <span>${u.nick}</span>
+                        <div>
+                            <button class="btn btn-ghost" onclick="Engine.admAction('${u.id}', 'money')">+$</button>
+                            <button class="btn btn-danger" onclick="Engine.admAction('${u.id}', 'ban')">${u.isBanned ? 'UNBAN' : 'BAN'}</button>
+                        </div>
+                    </div>
+                `).join('');
+            },
+
+            applyTheme() {
+                document.body.className = document.getElementById('ui-theme-select').value === 'light' ? 'light-theme' : '';
+            }
+        };
+
+        window.onload = () => Engine.init();
+    </script>
+</body>
+</html>
